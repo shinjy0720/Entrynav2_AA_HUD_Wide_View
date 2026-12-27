@@ -1,0 +1,19 @@
+[Unit]
+Description=EntryNav2 AA HUD (MINI custom): Android Auto guidance -> Wide View on the MOST HUD
+After=vmostd.service
+Wants=vmostd.service
+
+[Service]
+Type=simple
+StandardOutput=null
+StandardError=null
+Environment="LD_LIBRARY_PATH=/usr/local/lib"
+ExecStartPre=/bin/mkdir -p /tmp/aahud
+ExecStart=/opt/aa-hud/mini_hud_aa
+Restart=on-failure
+RestartSec=3
+StartLimitInterval=120
+StartLimitBurst=6
+
+[Install]
+WantedBy=multi-user.target

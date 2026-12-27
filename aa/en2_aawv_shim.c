@@ -3,8 +3,9 @@
  * LD_PRELOAD into entry-aad (Jiraiya43/EntryNav2-Android-Auto, unmodified; the installer's wrapper in /opt/aa/entry-aad execs
  * entry-aad.orig with it). entry-aad decrypts each Android Auto frame with OpenSSL's SSL_read; we read the plaintext it got (never
  * change it), keep the navigation channel's guidance (aa_nav.h: maneuver, distance, road, lanes, the step after, remaining distance,
- * arrival time) and hand it to the EntryNav2 Wide View renderer (mini_hud, the "EntryNav2 CarPlay HUD" Wide View release) the way
- * cerary's carplay-shim hands it CarPlay's: iAP2 route guidance messages to /tmp/carplay_rgd.sock
+ * arrival time) and hand it to our own copy of the EntryNav2 Wide View renderer (mini_hud_aa: the same build as the "EntryNav2 CarPlay
+ * HUD" Wide View, its own settings /var/local/data/aahud and RAM files /tmp/aahud, its own service en2-aa-hud) the way cerary's
+ * carplay-shim hands CarPlay's to the CarPlay one: iAP2 route guidance messages to /tmp/aahud/carplay_rgd.sock
  *   0x5201 RouteGuidanceUpdate, 0x5202 RouteGuidanceManeuverUpdate, 0x5204 LaneGuidanceInformation
  * so the same decoder (rghook.c) and the same Wide View picture draw Android Auto's directions.
  *
@@ -33,7 +34,7 @@
 #include "aa_to_rg.h" /* -> aa_nav.h */
 
 #ifndef RGD_SOCK_PATH
-#define RGD_SOCK_PATH "/tmp/carplay_rgd.sock"
+#define RGD_SOCK_PATH "/tmp/aahud/carplay_rgd.sock" /* our own renderer's (mini_hud_aa), not CarPlay's */
 #endif
 #ifndef SHIM_LOG
 #define SHIM_LOG "/tmp/aa-hud-shim.log"

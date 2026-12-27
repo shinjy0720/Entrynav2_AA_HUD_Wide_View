@@ -111,7 +111,7 @@ jobs:
 
       - name: Toolchain
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q zip mksh >/dev/null
+          sudo apt-get update -q && sudo apt-get install -y -q zip mksh llvm >/dev/null
           python3 -m pip install --quiet pillow
           cd wv && tools/fetch_fonts.sh && python3 device/gen_assets.py
 
@@ -126,11 +126,18 @@ jobs:
             -Iaa tests/aawv_host.c -ldl -lpthread -o "$T/aawv_host"
           timeout 240 python3 tests/test_e2e_aa.py "$T/dist/en2hud/bin/mini_hud" "$T/sw" "$T/tmp" "$T/aawv_host"
 
-      - name: Build (ARM)
+      - name: The AA HUD menu (En2AaHudMenu) against a stand-in PluginApp
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf dist && bash build/build-aawv.sh "$PWD/dist"
+          python3 build/make_aa_menu.py en2wv/en2wv/menu "$RUNNER_TEMP/aamenu"
+          python3 "$RUNNER_TEMP/aamenu/test/test_menu.py"
+
+      - name: Build (ARM) - shim, AA's own renderer (mini_hud_aa), menu, service
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist && bash build/build-aawv.sh "$PWD/dist" en2wv installer cerary wv "${{ steps.v.outputs.ver }}"
 
       - name: Package
         shell: bash
@@ -140,8 +147,9 @@ jobs:
           cp LICENSE dist/aahud/LICENSE 2>/dev/null || echo "PolyForm Noncommercial 1.0.0" > dist/aahud/LICENSE
           cat > dist/aahud/NOTICE.txt <<EOF
           EntryNav2 Android Auto HUD Wide View (미니 커스텀) ${{ steps.v.outputs.out }}
-          · aa-hud-shim.so : 미니 커스텀 자작 코드. entry-aad 에 LD_PRELOAD(수정 없음) — Android Auto 길안내를 EntryNav2 Wide View 로.
-          · 그리기는 EntryNav2 Wide View(별도 설치: 'EntryNav2 CarPlay HUD')가 합니다. 이 payload 에 렌더러는 없습니다.
+          · aa-hud-shim.so : 미니 커스텀 자작 코드. entry-aad 에 LD_PRELOAD(수정 없음) — Android Auto 길안내를 AA 전용 렌더러로.
+          · mini_hud_aa : EntryNav2 Wide View 렌더러(Entrynav2_Carplay_Hud_Wide_View 빌드, MINI 패치 체인 + Wide View)를 AA 전용 경로로 빌드.
+            CarPlay HUD 와 따로 돕니다(설정 /var/local/data/aahud, 서비스 en2-aa-hud). 메뉴 'AA HUD 고급설정'(커넥티드).
           · Android Auto 서비스(entry-aad) : Jiraiya43/EntryNav2-Android-Auto. 수정 없이 LD_PRELOAD 로만 연동.
           PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
           EOF
@@ -152,7 +160,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.v.outputs.out }}
-          name: EntryNav2 Android Auto HUD Wide View ${{ steps.v.outputs.ver }}
+          name: EntryNav2 AA HUD ${{ steps.v.outputs.ver }}
           prerelease: true
           make_latest: false
           body: |
@@ -160,7 +168,8 @@ jobs:
             entry-aad 가 휴대폰에서 받는 길안내(방향·거리·도로명·차선·도착시간·남은 거리)를 그대로 읽어, 카플레이와 같은 길로
             EntryNav2 Wide View 렌더러에 넘깁니다. 원작자 계기판·HUD 출력(kombi)은 쓰지 않습니다.
 
-            그리기는 EntryNav2 Wide View 가 합니다 — 앱의 'EntryNav2 AA HUD' 설치가 Wide View 가 없으면 먼저 깔아 줍니다(단독 설치).
+            **단독 설치**: AA 전용 렌더러(Wide View 같은 그림)·서비스·iDrive 메뉴 'AA HUD 고급설정'(커넥티드)을 함께 깝니다.
+            CarPlay HUD 와 파일·설정·서비스가 겹치지 않고 따로 돕니다.
             설치는 /opt/aa/entry-aad 를 래퍼로 바꿉니다(원본은 entry-aad.orig) — '복구'로 완전히 되돌립니다.
 
             PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
