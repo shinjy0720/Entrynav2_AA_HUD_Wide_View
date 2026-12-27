@@ -1,7 +1,7 @@
 # EntryNav2 Android Auto HUD Wide View (MINI 커스텀)
 
 BMW/MINI **EntryNav2**(EntryEVO, 리눅스)에서 **Android Auto 길안내를 우리 Wide View 그림으로 HUD 에** 띄웁니다. 시험 단계.
-설치는 **MINI Custom App Installer** 앱의 'EntryNav2 Android Auto HUD Wide View' 탭이 이 레포의 릴리스(`en2aawv-V<버전>`)를 받아서 합니다.
+설치는 **MINI Custom App Installer** 앱의 'EntryNav2 AA HUD' 탭이 이 레포의 릴리스(`en2aawv-V<버전>`)를 받아서 합니다.
 
 ## 구조
 
@@ -13,7 +13,7 @@ BMW/MINI **EntryNav2**(EntryEVO, 리눅스)에서 **Android Auto 길안내를 �
                                     → EntryNav2 Wide View 렌더러(mini_hud) — 카플레이와 같은 디코더·같은 그림 → HUD
 ```
 
-- 그리기는 **EntryNav2 Wide View**(`Entrynav2_Carplay_Hud_Wide_View`, 앱의 'EntryNav2 CarPlay HUD')가 합니다. 먼저 설치해 두어야 합니다.
+- 그리기는 **EntryNav2 Wide View**(`Entrynav2_Carplay_Hud_Wide_View`)가 합니다. 앱의 'EntryNav2 AA HUD' 설치가 Wide View 가 없으면 그 최신 판을 먼저 깔아 주므로, 카플레이 HUD 를 따로 설치할 필요가 없습니다.
 - 원작자 계기판·HUD 출력(kombi)은 쓰지 않습니다(한글판 en2aa 는 그것을 꺼 둡니다).
 - 끄기: `/var/local/data/AA/aa-hud-off` (래퍼가 shim 없이 시작), 완전 제거: 앱의 '복구'.
 

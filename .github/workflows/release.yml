@@ -160,7 +160,7 @@ jobs:
             entry-aad 가 휴대폰에서 받는 길안내(방향·거리·도로명·차선·도착시간·남은 거리)를 그대로 읽어, 카플레이와 같은 길로
             EntryNav2 Wide View 렌더러에 넘깁니다. 원작자 계기판·HUD 출력(kombi)은 쓰지 않습니다.
 
-            **먼저 'EntryNav2 CarPlay HUD'(Wide View)를 설치해 두어야 합니다** — 이 payload 에는 렌더러가 없습니다.
+            그리기는 EntryNav2 Wide View 가 합니다 — 앱의 'EntryNav2 AA HUD' 설치가 Wide View 가 없으면 먼저 깔아 줍니다(단독 설치).
             설치는 /opt/aa/entry-aad 를 래퍼로 바꿉니다(원본은 entry-aad.orig) — '복구'로 완전히 되돌립니다.
 
             PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
