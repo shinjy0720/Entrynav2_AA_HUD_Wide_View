@@ -1,5 +1,5 @@
 #!/bin/sh
-# aa-hud wrapper (미니 커스텀) — aa-supervisor 가 exec 하는 /opt/aa/entry-aad 자리에 들어간다.
+# EntryNav2 Android Auto HUD Wide View 래퍼 (미니 커스텀) — aa-supervisor 가 exec 하는 /opt/aa/entry-aad 자리에 들어간다.
 # 하는 일: aa-hud-shim.so 를 LD_PRELOAD 로 붙여 진짜 서비스(entry-aad.orig)를 그대로 exec.
 # 복구: 이 파일을 지우고 entry-aad.orig 를 entry-aad 로 되돌리면 순정 동작.
 d=$(dirname "$0")

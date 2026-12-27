@@ -1,0 +1,169 @@
+name: Build EntryNav2 Android Auto HUD Wide View -> release
+
+# aa/en2_aawv_shim.c (entry-aad 에 LD_PRELOAD: Android Auto 길안내 -> iAP2 -> EntryNav2 Wide View) 를 ARM 으로 빌드해
+# "en2aawv-V<버전>" 릴리스로 올린다. 올리기 전에 호스트에서 끝까지 시험한다: EntryNav2 Wide View 렌더러(mini_hud)를
+# Entrynav2_Carplay_Hud_Wide_View 의 빌드 그대로(가짜 vmostd + HUD) 만들고, AA 길안내 메시지를 shim 에 넣어
+# 길안내 기록·Wide View 그림·경로 끝을 확인한다(tests/test_e2e_aa.py).
+#
+#   mini-en2aawv-payload-V<버전>.zip
+#     aahud/bin/aa-hud-shim.so  aahud/entry-aad.wrapper  aahud/VERSION.txt  aahud/NOTICE.txt  aahud/LICENSE
+#   SHA256SUMS.txt
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "version (empty = VERSION file)"
+        required: false
+        default: ""
+      publish:
+        description: "publish the release (false: build and test only)"
+        required: false
+        default: "true"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: en2aawv
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          V="${{ github.event.inputs.version }}"
+          [ -n "$V" ] || V="$(tr -d ' \r\n' < VERSION)"
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "version: $V"; exit 1; }
+          OUT="en2aawv-V$V"
+          if [ "${{ github.event.inputs.publish }}" != "false" ] && gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OUT" >/dev/null 2>&1; then
+            echo "$OUT 릴리스가 이미 있습니다 — VERSION 을 올려 주세요."; exit 1
+          fi
+          echo "ver=$V" >> "$GITHUB_OUTPUT"; echo "out=$OUT" >> "$GITHUB_OUTPUT"; echo "zip=mini-en2aawv-payload-V$V.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout EntryNav2 CarPlay HUD Wide View (the renderer's build, for the end-to-end test)
+        uses: actions/checkout@v4
+        with:
+          repository: shinjy0720/Entrynav2_Carplay_Hud_Wide_View
+          path: en2wv
+
+      - name: Pins of that build (Wide View tag, cerary commit)
+        id: pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          W=en2wv/.github/workflows/release.yml
+          echo "wv=$(sed -n 's/^ *WIDEVIEW_REF: *\([^ #]*\).*/\1/p' $W | head -1)" >> "$GITHUB_OUTPUT"
+          echo "cerary=$(sed -n 's/^ *CERARY_PINNED: *\([0-9a-f]*\).*/\1/p' $W | head -1)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout CarPlay HUD Wide View (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: shinjy0720/carplay-hud-wide-view
+          ref: refs/tags/${{ steps.pins.outputs.wv }}
+          path: wv
+
+      - name: Checkout CarPlay HUD Wide View main (tools/adas)
+        uses: actions/checkout@v4
+        with:
+          repository: shinjy0720/carplay-hud-wide-view
+          path: wvtools
+          sparse-checkout: tools
+
+      - name: Checkout Carplay_Hud_Custom (the MINI patch chain, upstream zips)
+        uses: actions/checkout@v4
+        with:
+          repository: shinjy0720/Carplay_Hud_Custom
+          path: cphc
+
+      - name: Checkout AA_HUD_CUSTOM (apply-hud-patches.sh)
+        uses: actions/checkout@v4
+        with:
+          repository: shinjy0720/AA_HUD_CUSTOM
+          path: aac
+
+      - name: The renderer's build base (as Entrynav2_Carplay_Hud_Wide_View's release does)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf installer && mkdir -p installer/.github/workflows
+          cp -r en2wv/tools installer/
+          cp -r cphc/patch cphc/upstream installer/
+          cp cphc/.github/workflows/build-hud-release.yml installer/.github/workflows/build-hud-release.yml
+          cp -r aac/tools/nbt-aahud installer/tools/
+          cp -r wvtools/tools/adas installer/tools/
+          git clone -q https://github.com/cerary/mini-entrynav2-carplay-hud cerary
+          git -C cerary checkout -q "${{ steps.pins.outputs.cerary }}"
+
+      - name: Install Zig 0.17.1
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Toolchain
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q zip mksh >/dev/null
+          python3 -m pip install --quiet pillow
+          cd wv && tools/fetch_fonts.sh && python3 device/gen_assets.py
+
+      - name: End-to-end host test (AA guidance -> shim -> EntryNav2 Wide View, fake vmostd + HUD)
+        shell: bash
+        run: |
+          set -euo pipefail
+          T=$(mktemp -d); mkdir -p "$T/sw" "$T/tmp"
+          EN2_SW_DIR="$T/sw" EN2_TMP_DIR="$T/tmp" EN2_FAKE_VMOST="$PWD/installer/tools/en2hud/test/fake_vmost.c" EN2_GPS_PATH="$T/gnss.bin" \
+            bash en2wv/en2wv/build.sh installer cerary wv "$T/dist" test native
+          cc -O1 -Wall -Wextra -Werror -DAAWV_HOST -DRGD_SOCK_PATH="\"$T/tmp/carplay_rgd.sock\"" -DSHIM_LOG="\"$T/tmp/aa-hud-shim.log\"" \
+            -Iaa tests/aawv_host.c -ldl -lpthread -o "$T/aawv_host"
+          timeout 240 python3 tests/test_e2e_aa.py "$T/dist/en2hud/bin/mini_hud" "$T/sw" "$T/tmp" "$T/aawv_host"
+
+      - name: Build (ARM)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist && bash build/build-aawv.sh "$PWD/dist"
+
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' "${{ steps.v.outputs.out }}" > dist/aahud/VERSION.txt
+          cp LICENSE dist/aahud/LICENSE 2>/dev/null || echo "PolyForm Noncommercial 1.0.0" > dist/aahud/LICENSE
+          cat > dist/aahud/NOTICE.txt <<EOF
+          EntryNav2 Android Auto HUD Wide View (미니 커스텀) ${{ steps.v.outputs.out }}
+          · aa-hud-shim.so : 미니 커스텀 자작 코드. entry-aad 에 LD_PRELOAD(수정 없음) — Android Auto 길안내를 EntryNav2 Wide View 로.
+          · 그리기는 EntryNav2 Wide View(별도 설치: 'EntryNav2 CarPlay HUD')가 합니다. 이 payload 에 렌더러는 없습니다.
+          · Android Auto 서비스(entry-aad) : Jiraiya43/EntryNav2-Android-Auto. 수정 없이 LD_PRELOAD 로만 연동.
+          PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
+          EOF
+          ( cd dist && zip -r -q "${{ steps.v.outputs.zip }}" aahud && sha256sum "${{ steps.v.outputs.zip }}" | tee SHA256SUMS.txt )
+
+      - name: Publish release
+        if: ${{ github.event.inputs.publish != 'false' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.v.outputs.out }}
+          name: EntryNav2 Android Auto HUD Wide View ${{ steps.v.outputs.ver }}
+          prerelease: true
+          make_latest: false
+          body: |
+            EntryNav2 에서 **Android Auto 길안내를 우리 Wide View 그림으로 HUD 에** 띄웁니다(미니 커스텀, 시험 단계).
+            entry-aad 가 휴대폰에서 받는 길안내(방향·거리·도로명·차선·도착시간·남은 거리)를 그대로 읽어, 카플레이와 같은 길로
+            EntryNav2 Wide View 렌더러에 넘깁니다. 원작자 계기판·HUD 출력(kombi)은 쓰지 않습니다.
+
+            **먼저 'EntryNav2 CarPlay HUD'(Wide View)를 설치해 두어야 합니다** — 이 payload 에는 렌더러가 없습니다.
+            설치는 /opt/aa/entry-aad 를 래퍼로 바꿉니다(원본은 entry-aad.orig) — '복구'로 완전히 되돌립니다.
+
+            PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
+          files: |
+            dist/${{ steps.v.outputs.zip }}
+            dist/SHA256SUMS.txt
