@@ -48,7 +48,7 @@ typedef struct ssl_st SSL;
 typedef struct ssl_ctx_st SSL_CTX;
 
 static pthread_mutex_t g_lk = PTHREAD_MUTEX_INITIALIZER;
-static int g_active = -1; /* -1 not decided, 0 pass-through, 1 in entry-aad */
+static int g_active = -1; /* -1 not decided, 0 pass-through, 1 in entry-aad (decide(), once) */
 static int g_fd = -1;
 static aa_nav_t g_nav;
 static SSL *g_ssl;
@@ -93,15 +93,17 @@ static int in_entry_aad(void) {
   fclose(f);
   return strncmp(comm, "entry-aad", 9) == 0;
 }
-static int active(void) {
-  if (g_active < 0) {
-    g_active = in_entry_aad() && access(OFF_FLAG, F_OK) != 0;
-    if (g_active) {
-      memset(&g_nav, 0, sizeof g_nav);
-      g_nav.active = -1;
-      shim_log("aa-hud-shim active (pid %ld): Android Auto guidance -> Wide View (%s)", (long)getpid(), RGD_SOCK_PATH);
-    }
+static pthread_once_t g_once = PTHREAD_ONCE_INIT;
+static void decide(void) { /* once, whichever thread reads first (entry-aad reads on more than one) */
+  g_active = in_entry_aad() && access(OFF_FLAG, F_OK) != 0;
+  if (g_active) {
+    memset(&g_nav, 0, sizeof g_nav);
+    g_nav.active = -1;
+    shim_log("aa-hud-shim active (pid %ld): Android Auto guidance -> Wide View (%s)", (long)getpid(), RGD_SOCK_PATH);
   }
+}
+static int active(void) {
+  pthread_once(&g_once, decide);
   return g_active;
 }
 
