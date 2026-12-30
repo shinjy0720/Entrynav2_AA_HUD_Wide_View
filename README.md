@@ -14,7 +14,7 @@ BMW/MINI **EntryNav2**(EntryEVO, 리눅스)에서 **Android Auto 길안내를 �
 iDrive 커넥티드 › 'AA HUD 고급설정' (En2AaHudMenu) → /var/local/data/aahud 설정 파일
 ```
 
-| | CarPlay HUD (Entrynav2_Carplay_Hud_Wide_View) | AA HUD (이 레포) |
+| | CarPlay HUD (MINI_EN2_CP_Wide_View) | AA HUD (이 레포) |
 |---|---|---|
 | 렌더러 | /opt/hud-port/mini_hud (hud-bridge.service) | /opt/aa-hud/mini_hud_aa (en2-aa-hud.service) |
 | 설정 | /var/local/data/minihud | /var/local/data/aahud |

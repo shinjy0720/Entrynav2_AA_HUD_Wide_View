@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # EntryNav2 AA HUD payload (standalone: its own renderer, menu and service — nothing of the CarPlay HUD is used or touched).
 #   build/build-aawv.sh <dist> <en2wv checkout> <renderer build base> <cerary> <wide view> <version>
-#     en2wv checkout       : shinjy0720/Entrynav2_Carplay_Hud_Wide_View (en2wv/build.sh, en2wv/menu)
+#     en2wv checkout       : shinjy0720/MINI_EN2_CP_Wide_View (en2wv/build.sh, en2wv/menu)
 #     renderer build base  : the "installer" tree that repo's release assembles (tools/ + the MINI patch chain + upstream zips)
 # Puts in <dist>/aahud/:
 #   bin/aa-hud-shim.so   our shim: LD_PRELOAD into entry-aad, Android Auto guidance -> iAP2 -> /tmp/aahud/carplay_rgd.sock
