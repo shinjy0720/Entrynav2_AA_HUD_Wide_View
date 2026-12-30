@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The AA HUD menu: a copy of the EntryNav2 Wide View menu (Entrynav2_Carplay_Hud_Wide_View en2wv/menu) made our own plugin.
+"""The AA HUD menu: a copy of the EntryNav2 Wide View menu (MINI_EN2_CP_Wide_View en2wv/menu) made our own plugin.
 
     python3 build/make_aa_menu.py <en2wv/menu dir> <out dir>
 

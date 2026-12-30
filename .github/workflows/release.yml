@@ -2,7 +2,7 @@ name: Build EntryNav2 Android Auto HUD Wide View -> release
 
 # aa/en2_aawv_shim.c (entry-aad 에 LD_PRELOAD: Android Auto 길안내 -> iAP2 -> EntryNav2 Wide View) 를 ARM 으로 빌드해
 # "en2aawv-V<버전>" 릴리스로 올린다. 올리기 전에 호스트에서 끝까지 시험한다: EntryNav2 Wide View 렌더러(mini_hud)를
-# Entrynav2_Carplay_Hud_Wide_View 의 빌드 그대로(가짜 vmostd + HUD) 만들고, AA 길안내 메시지를 shim 에 넣어
+# MINI_EN2_CP_Wide_View 의 빌드 그대로(가짜 vmostd + HUD) 만들고, AA 길안내 메시지를 shim 에 넣어
 # 길안내 기록·Wide View 그림·경로 끝을 확인한다(tests/test_e2e_aa.py).
 #
 #   mini-en2aawv-payload-V<버전>.zip
@@ -53,7 +53,7 @@ jobs:
       - name: Checkout EntryNav2 CarPlay HUD Wide View (the renderer's build, for the end-to-end test)
         uses: actions/checkout@v4
         with:
-          repository: shinjy0720/Entrynav2_Carplay_Hud_Wide_View
+          repository: shinjy0720/MINI_EN2_CP_Wide_View
           path: en2wv
 
       - name: Pins of that build (Wide View tag, cerary commit)
@@ -91,7 +91,7 @@ jobs:
           repository: shinjy0720/AA_HUD_CUSTOM
           path: aac
 
-      - name: The renderer's build base (as Entrynav2_Carplay_Hud_Wide_View's release does)
+      - name: The renderer's build base (as MINI_EN2_CP_Wide_View's release does)
         shell: bash
         run: |
           set -euo pipefail
@@ -148,7 +148,7 @@ jobs:
           cat > dist/aahud/NOTICE.txt <<EOF
           EntryNav2 Android Auto HUD Wide View (미니 커스텀) ${{ steps.v.outputs.out }}
           · aa-hud-shim.so : 미니 커스텀 자작 코드. entry-aad 에 LD_PRELOAD(수정 없음) — Android Auto 길안내를 AA 전용 렌더러로.
-          · mini_hud_aa : EntryNav2 Wide View 렌더러(Entrynav2_Carplay_Hud_Wide_View 빌드, MINI 패치 체인 + Wide View)를 AA 전용 경로로 빌드.
+          · mini_hud_aa : EntryNav2 Wide View 렌더러(MINI_EN2_CP_Wide_View 빌드, MINI 패치 체인 + Wide View)를 AA 전용 경로로 빌드.
             CarPlay HUD 와 따로 돕니다(설정 /var/local/data/aahud, 서비스 en2-aa-hud). 메뉴 'AA HUD 고급설정'(커넥티드).
           · Android Auto 서비스(entry-aad) : Jiraiya43/EntryNav2-Android-Auto. 수정 없이 LD_PRELOAD 로만 연동.
           PolyForm Noncommercial 1.0.0 (개인·취미용, 판매 금지).
@@ -160,7 +160,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.v.outputs.out }}
-          name: EntryNav2 AA HUD ${{ steps.v.outputs.ver }}
+          name: MINI_EN2_AA_Wide_View v${{ steps.v.outputs.ver }}
           prerelease: true
           make_latest: false
           body: |
